@@ -126,7 +126,7 @@ def probe_open_meteo(cfg: PipelineConfig) -> dict[str, Any]:
         }
     )
     url = f"{base_url}?{params}"
-    print(f"\n[2/4] Profiling Open-Meteo Weather API (sample ATL 2024-10-01..07)")
+    print("\n[2/4] Profiling Open-Meteo Weather API (sample ATL 2024-10-01..07)")
     status, payload = _http_get(url, timeout=30)
     data = json.loads(payload.decode("utf-8"))
     daily = data.get("daily", {})
@@ -156,7 +156,8 @@ def probe_opensky_live(cfg: PipelineConfig, region: str) -> dict[str, Any]:
     data = json.loads(payload.decode("utf-8"))
     states = data.get("states") or []
     sample_records = [
-        dict(zip(OPENSKY_STATE_COLUMNS, row[: len(OPENSKY_STATE_COLUMNS)])) for row in states[:3]
+        dict(zip(OPENSKY_STATE_COLUMNS, row[: len(OPENSKY_STATE_COLUMNS)], strict=False))
+        for row in states[:3]
     ]
     summary = {
         "http_status": status,
