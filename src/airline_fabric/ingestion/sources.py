@@ -126,6 +126,42 @@ def flatten_open_meteo_response(
     return records
 
 
+def fetch_json_with_retry(
+    url: str,
+    *,
+    headers: dict[str, str] | None = None,
+    timeout: int = 60,
+    max_retries: int = 4,
+    backoff_base_seconds: float = 2.0,
+) -> Any:
+    """Fetch JSON over HTTPS with exponential backoff for transient TLS/network/5xx errors."""
+    req_headers = {"User-Agent": USER_AGENT}
+    if headers:
+        req_headers.update(headers)
+
+    last_exc: Exception | None = None
+    for attempt in range(1, max_retries + 1):
+        try:
+            req = urllib.request.Request(url, headers=req_headers)
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            last_exc = exc
+            if exc.code not in (429, 500, 502, 503, 504) or attempt == max_retries:
+                raise
+            retry_after = exc.headers.get("Retry-After") if exc.headers else None
+            wait_s = float(retry_after) if retry_after and retry_after.isdigit() else backoff_base_seconds * (2 ** (attempt - 1))
+            time.sleep(wait_s)
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_exc = exc
+            if attempt == max_retries:
+                raise
+            time.sleep(backoff_base_seconds * (2 ** (attempt - 1)))
+
+    assert last_exc is not None
+    raise last_exc
+
+
 def fetch_open_meteo_for_airports(
     archive_url: str,
     airports: list[dict[str, Any]],
@@ -133,18 +169,21 @@ def fetch_open_meteo_for_airports(
     end_date: str,
     daily_variables: list[str],
     *,
-    timeout: int = 30,
-    pause_seconds: float = 0.25,
+    batch_size: int = 10,
+    timeout: int = 60,
+    max_retries: int = 4,
+    pause_seconds: float = 1.0,
 ) -> list[dict[str, Any]]:
-    """Fetch daily historical weather for a list of airport dicts (`iata_code`, `latitude`, `longitude`)."""
+    """Fetch daily historical weather in batched multi-coordinate Open-Meteo API calls."""
     all_records: list[dict[str, Any]] = []
     daily_param = ",".join(daily_variables)
 
-    for idx, airport in enumerate(airports):
+    for start_idx in range(0, len(airports), batch_size):
+        chunk = airports[start_idx : start_idx + batch_size]
         params = urllib.parse.urlencode(
             {
-                "latitude": airport["latitude"],
-                "longitude": airport["longitude"],
+                "latitude": ",".join(f"{float(a['latitude']):.4f}" for a in chunk),
+                "longitude": ",".join(f"{float(a['longitude']):.4f}" for a in chunk),
                 "start_date": start_date,
                 "end_date": end_date,
                 "daily": daily_param,
@@ -152,11 +191,13 @@ def fetch_open_meteo_for_airports(
             }
         )
         url = f"{archive_url}?{params}"
-        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
-        all_records.extend(flatten_open_meteo_response(airport["iata_code"], payload))
-        if pause_seconds > 0 and idx < len(airports) - 1:
+        raw_payload = fetch_json_with_retry(url, timeout=timeout, max_retries=max_retries)
+        payloads = raw_payload if isinstance(raw_payload, list) else [raw_payload]
+
+        for airport, payload in zip(chunk, payloads, strict=True):
+            all_records.extend(flatten_open_meteo_response(airport["iata_code"], payload))
+
+        if pause_seconds > 0 and start_idx + batch_size < len(airports):
             time.sleep(pause_seconds)
     return all_records
 

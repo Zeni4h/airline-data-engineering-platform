@@ -9,10 +9,12 @@ import unittest
 import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 from airline_fabric.ingestion import (
     build_audit_record,
     extract_bts_csv,
+    fetch_open_meteo_for_airports,
     flatten_open_meteo_response,
     generate_batch_id,
     is_trailing_empty_column,
@@ -134,6 +136,38 @@ class TestIngestionHelpers(unittest.TestCase):
         self.assertEqual(as_dict["status"], "SUCCEEDED")
         self.assertEqual(as_dict["duration_seconds"], 12.5)
         self.assertEqual(as_dict["rows_quarantined"], 0)
+
+    def test_fetch_open_meteo_batches_multiple_airports(self) -> None:
+        airports = [
+            {"iata_code": "ATL", "latitude": 33.6407, "longitude": -84.4277},
+            {"iata_code": "ORD", "latitude": 41.9742, "longitude": -87.9073},
+            {"iata_code": "DFW", "latitude": 32.8998, "longitude": -97.0403},
+        ]
+        batch_1_response = [
+            {"latitude": 33.64, "longitude": -84.43, "daily": {"time": ["2024-10-01"], "weather_code": [3]}},
+            {"latitude": 41.97, "longitude": -87.91, "daily": {"time": ["2024-10-01"], "weather_code": [61]}},
+        ]
+        batch_2_response = {
+            "latitude": 32.90,
+            "longitude": -97.04,
+            "daily": {"time": ["2024-10-01"], "weather_code": [0]},
+        }
+        with patch(
+            "airline_fabric.ingestion.sources.fetch_json_with_retry",
+            side_effect=[batch_1_response, batch_2_response],
+        ) as mock_fetch:
+            rows = fetch_open_meteo_for_airports(
+                "https://archive-api.open-meteo.com/v1/archive",
+                airports,
+                "2024-10-01",
+                "2024-10-01",
+                ["weather_code"],
+                batch_size=2,
+                pause_seconds=0.0,
+            )
+        self.assertEqual(mock_fetch.call_count, 2)
+        self.assertEqual([r["airport_iata"] for r in rows], ["ATL", "ORD", "DFW"])
+        self.assertEqual([r["weather_code"] for r in rows], [3, 61, 0])
 
 
 class TestFabricNotebooksSyntax(unittest.TestCase):
