@@ -106,7 +106,7 @@ AirlineDataFabric/
 - [x] **Step 0 — Repository & Architecture Setup:** Clean Lakehouse + Direct Lake design, JSON config, ADRs, CI pipeline.
 - [x] **Step 1 — Live Data Exploration & Schema Contract:** Profiled BTS `2024-10` (615,497 rows, 0 natural-key duplicates), OurAirports (86,585 rows), Open-Meteo API, and OpenSky Live ADS-B (98 live Central Europe aircraft) in [docs/data_dictionary.md](docs/data_dictionary.md).
 - [x] **Step 2 — Ingestion & Bronze Layer:** Reusable Python ingestion & audit modules (`src/airline_fabric/ingestion/`), Fabric Bronze notebook ([01_bronze_ingestion.ipynb](fabric/notebooks/01_bronze_ingestion.ipynb)), and Live OpenSky ADS-B notebook ([04_opensky_live_ingestion.ipynb](fabric/notebooks/04_opensky_live_ingestion.ipynb)).
-- [ ] **Step 3 — Silver Layer, Data Quality & Incremental `MERGE`:** Quarantine table, deduplication, idempotency verification, and PySpark unit tests.
+- [x] **Step 3 — Silver Layer, Data Quality & Incremental `MERGE`:** DQ rules & quarantine routing (`src/airline_fabric/quality/rules.py`), PySpark Silver module (`src/airline_fabric/transformations/silver_spark.py`), Fabric Silver notebook ([02_silver_transform_dq.ipynb](fabric/notebooks/02_silver_transform_dq.ipynb)), and pure-Python + PySpark CI tests.
 - [ ] **Step 4 — Gold Star Schema & SQL Analytics Views:** Dimensional tables, fact tables, V-Order optimization, and SQL views.
 - [ ] **Step 5 — Power BI Direct Lake Dashboard & Demo Assets:** `.pbip` semantic model, executive dashboard, and Fabric lineage screenshots.
 
