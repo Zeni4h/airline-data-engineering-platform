@@ -1,0 +1,98 @@
+{
+  "project": {
+    "name": "airline-data-fabric",
+    "environment": "dev",
+    "lakehouse_name": "lh_airline_platform"
+  },
+  "lakehouse_paths": {
+    "raw_root": "Files/raw",
+    "bts_raw": "Files/raw/bts_flights",
+    "ourairports_raw": "Files/raw/ourairports",
+    "weather_raw": "Files/raw/open_meteo_weather",
+    "opensky_raw": "Files/raw/opensky_live",
+    "config_root": "Files/config"
+  },
+  "tables": {
+    "bronze": {
+      "flights": "bronze_bts_flights",
+      "airports": "bronze_ourairports",
+      "weather": "bronze_airport_weather",
+      "live_airspace": "bronze_opensky_states",
+      "pipeline_audit": "bronze_pipeline_audit"
+    },
+    "silver": {
+      "flights": "silver_flights",
+      "flights_quarantine": "silver_flights_quarantine",
+      "airports": "silver_airports",
+      "weather": "silver_airport_weather",
+      "live_airspace": "silver_live_airspace"
+    },
+    "gold": {
+      "fact_flight": "gold_fact_flight",
+      "dim_date": "gold_dim_date",
+      "dim_airline": "gold_dim_airline",
+      "dim_airport": "gold_dim_airport",
+      "dim_cancellation_reason": "gold_dim_cancellation_reason",
+      "fact_airport_weather_daily": "gold_fact_airport_weather_daily",
+      "fact_live_airspace_snapshot": "gold_fact_live_airspace_snapshot"
+    }
+  },
+  "sources": {
+    "bts_on_time": {
+      "description": "U.S. Bureau of Transportation Statistics Reporting Carrier On-Time Performance (monthly pre-zipped CSVs)",
+      "url_template": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_{year}_{month}.zip",
+      "initial_load_months": [
+        { "year": 2024, "month": 10 },
+        { "year": 2024, "month": 11 },
+        { "year": 2024, "month": 12 }
+      ],
+      "incremental_demo_months": [
+        { "year": 2025, "month": 1 }
+      ]
+    },
+    "ourairports": {
+      "description": "OurAirports daily updated worldwide airport reference dataset",
+      "airports_url": "https://davidmegginson.github.io/ourairports-data/airports.csv",
+      "countries_url": "https://davidmegginson.github.io/ourairports-data/countries.csv"
+    },
+    "open_meteo_weather": {
+      "description": "Open-Meteo Historical Weather API (free, no API key required)",
+      "archive_url": "https://archive-api.open-meteo.com/v1/archive",
+      "daily_variables": [
+        "weather_code",
+        "temperature_2m_max",
+        "temperature_2m_min",
+        "precipitation_sum",
+        "snowfall_sum",
+        "wind_speed_10m_max"
+      ],
+      "top_airports_limit": 30
+    },
+    "opensky_live": {
+      "description": "OpenSky Network Live ADS-B REST API for near-real-time airspace telemetry",
+      "states_url": "https://opensky-network.org/api/states/all",
+      "bounding_boxes": {
+        "central_europe_hungary": {
+          "lamin": 45.5,
+          "lomin": 15.5,
+          "lamax": 49.0,
+          "lomax": 23.5
+        },
+        "us_northeast_corridor": {
+          "lamin": 38.0,
+          "lomin": -78.0,
+          "lamax": 43.0,
+          "lomax": -70.0
+        }
+      },
+      "default_region": "central_europe_hungary"
+    }
+  },
+  "data_quality": {
+    "max_quarantine_rate_pct": 5.0,
+    "delay_threshold_minutes": 15,
+    "valid_cancellation_codes": ["A", "B", "C", "D"],
+    "min_flight_distance_miles": 1,
+    "max_flight_distance_miles": 12000
+  }
+}

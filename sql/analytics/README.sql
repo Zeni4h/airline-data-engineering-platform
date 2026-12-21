@@ -1,0 +1,2 @@
+-- Analytical validation & business question queries (Step 4)
+-- Executed against the Fabric Lakehouse SQL Analytics Endpoint to verify Gold tables.

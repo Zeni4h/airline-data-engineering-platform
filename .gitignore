@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Local raw / sample data downloads (keep repo lightweight)
+data/
+*.csv
+*.zip
+*.parquet
+!tests/fixtures/*.csv
+!tests/fixtures/*.json
+
+# Secrets & environment config
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+
+# Power BI desktop temp/cache files
+*.pbix
+*.pbit
+powerbi/**/.pbi/localSettings.json
+powerbi/**/.pbi/cache.abf
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Spark / Delta local test artifacts
+spark-warehouse/
+metastore_db/
+derby.log

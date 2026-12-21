@@ -1,0 +1,43 @@
+{
+  "pipeline_name": "pl_airline_medallion_orchestrator",
+  "description": "Metadata-driven Fabric Data Factory configuration template. Upload alongside config/pipeline_config.json to lh_airline_platform/Files/config/.",
+  "parameters": {
+    "load_year": 2024,
+    "load_month": 10,
+    "opensky_region": "central_europe_hungary",
+    "run_live_opensky": true
+  },
+  "ingestion_tasks": [
+    {
+      "task_name": "ingest_bts_flights_monthly",
+      "source_type": "http_zip",
+      "url_template": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_{year}_{month}.zip",
+      "target_folder": "Files/raw/bts_flights/year={year}/month={month}",
+      "enabled": true
+    },
+    {
+      "task_name": "ingest_ourairports_reference",
+      "source_type": "http_csv",
+      "url": "https://davidmegginson.github.io/ourairports-data/airports.csv",
+      "target_folder": "Files/raw/ourairports",
+      "enabled": true
+    },
+    {
+      "task_name": "ingest_open_meteo_weather",
+      "source_type": "rest_api_notebook",
+      "notebook_name": "01_bronze_ingestion",
+      "enabled": true
+    },
+    {
+      "task_name": "ingest_opensky_live_snapshot",
+      "source_type": "rest_api_notebook",
+      "notebook_name": "04_opensky_live_ingestion",
+      "enabled": true
+    }
+  ],
+  "execution_order": [
+    "01_bronze_ingestion",
+    "02_silver_transform_dq",
+    "03_gold_star_schema"
+  ]
+}

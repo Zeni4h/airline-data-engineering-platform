@@ -1,0 +1,6 @@
+-- SQL Analytics Endpoint views (Step 4)
+-- Planned views:
+--   vw_dim_origin_airport.sql
+--   vw_dim_dest_airport.sql
+--   vw_flight_operations_enriched.sql
+--   vw_weather_delay_impact.sql
